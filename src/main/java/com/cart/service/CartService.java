@@ -47,6 +47,9 @@ public class CartService {
                     .totalItems(0)
                     .cartItems(new ArrayList<>())
                     .build();
+            // IMPORTANT
+            // SAVE FIRST
+            cart = masterRepository.save(cart);
         }
 
         // CHECK PRODUCT ALREADY EXISTS IN CART
@@ -174,5 +177,20 @@ public class CartService {
         cart.setTotalAmount(totalAmount);
         cart.setTotalItems(
                 cart.getCartItems().size());
+    }
+
+
+    @Transactional
+    public void clearCart(String customerId) {
+
+        CartMaster cart = masterRepository
+
+                .findByCustomerId(customerId)
+
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Cart Not Found"));
+
+        masterRepository.delete(cart);
     }
 }

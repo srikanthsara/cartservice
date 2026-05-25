@@ -53,4 +53,14 @@ public class CartController {
 
         return "Item Removed Successfully";
     }
+
+    @DeleteMapping("/clear/{customerId}")
+
+    public String clearCart(
+            @PathVariable String customerId) {
+
+        service.clearCart(customerId);
+
+        return "Cart Cleared Successfully";
+    }
 }
