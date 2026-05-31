@@ -59,7 +59,15 @@ info:
     version: 1.0.0
     description: Production Ready Cart Service
 
-      #eureka:
-      #client:
-      #service-url:
-    #defaultZone: http://admin:admin123@localhost:8761/eureka/
+eureka:
+
+  instance:
+
+    prefer-ip-address: true
+
+
+  client:
+
+    service-url:
+      defaultZone:
+        http://localhost:8761/eureka/

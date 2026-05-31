@@ -1,6 +1,5 @@
 package com.cart.entity;
 
-
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -44,9 +43,7 @@ public class CartItem {
     private Double totalPrice;
 
     @ManyToOne(fetch = FetchType.LAZY)
-
     @JoinColumn(name = "cart_id")
-
     @JsonBackReference
     private CartMaster cartMaster;
 }

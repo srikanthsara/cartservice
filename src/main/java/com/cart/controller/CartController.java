@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,43 +25,32 @@ public class CartController {
         return service.addToCart(request);
     }
 
+
     // GET CUSTOMER CART
     @GetMapping("/{customerId}")
-    public CartMaster getCart(
+    public ResponseEntity<CartMaster> getCart(
             @PathVariable String customerId) {
-        return service.getCart(customerId);
+        return ResponseEntity.ok(service.getCart(customerId));
     }
 
     @PutMapping("/item/{cartItemId}")
-
     public CartMaster updateQuantity(
-
             @PathVariable Long cartItemId,
-
             @RequestParam Integer quantity) {
-
-        return service.updateQuantity(
-                cartItemId,
-                quantity);
+        return service.updateQuantity(cartItemId,quantity);
     }
 
     @DeleteMapping("/item/{cartItemId}")
-
     public String removeItem(
             @PathVariable Long cartItemId) {
-
         service.removeItem(cartItemId);
-
         return "Item Removed Successfully";
     }
 
     @DeleteMapping("/clear/{customerId}")
-
     public String clearCart(
             @PathVariable String customerId) {
-
         service.clearCart(customerId);
-
         return "Cart Cleared Successfully";
     }
 }

@@ -44,14 +44,11 @@ public class CartMaster {
 
     @OneToMany(
             mappedBy = "cartMaster",
-
             cascade = CascadeType.ALL,
-
+            orphanRemoval = true,
             fetch = FetchType.LAZY
     )
 
     @JsonManagedReference
-
-    @Builder.Default
-    private List<CartItem> cartItems = new ArrayList<>();
+    private List<CartItem> cartItems;
 }
