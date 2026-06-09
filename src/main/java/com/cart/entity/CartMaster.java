@@ -1,9 +1,9 @@
 package com.cart.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties({
+        "hibernateLazyInitializer",
+        "handler"
+})
 public class CartMaster {
 
     @Id
@@ -36,19 +41,19 @@ public class CartMaster {
 
     private String customerName;
 
-    private Double totalAmount;
+    private BigDecimal totalAmount;
 
     private Integer totalItems;
 
     private LocalDateTime createdAt;
 
+
     @OneToMany(
             mappedBy = "cartMaster",
             cascade = CascadeType.ALL,
-            orphanRemoval = true,
-            fetch = FetchType.LAZY
+            orphanRemoval = true
     )
 
     @JsonManagedReference
-    private List<CartItem> cartItems;
+    private List<CartItem> cartItems  = new ArrayList<>();
 }

@@ -79,6 +79,7 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
+
         <!-- Swagger -->
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -86,6 +87,17 @@
             <version>2.5.0</version>
         </dependency>
 
+        <!-- OPEN FEIGN -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.common</groupId>
+            <artifactId>common-event-library</artifactId>
+            <version>1.0.0</version>
+        </dependency>
     </dependencies>
 
 

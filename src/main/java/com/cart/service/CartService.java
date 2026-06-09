@@ -1,17 +1,22 @@
 package com.cart.service;
 
+import com.cart.client.GrocerySearchClient;
 import com.cart.dto.AddToCartRequest;
+import com.cart.dto.Product;
 import com.cart.entity.CartItem;
 import com.cart.entity.CartMaster;
 import com.cart.repository.CartItemRepository;
 import com.cart.repository.CartMasterRepository;
 
+
+import com.common.services.PriceCalculationService;
 import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
@@ -22,19 +27,26 @@ public class CartService {
 
     private final CartMasterRepository masterRepository;
     private final CartItemRepository itemRepository;
+    private final GrocerySearchClient groceryClient;
+    private final PriceCalculationService priceCalculationService;
 
     // ADD TO CART
     @Transactional
-    public CartMaster addToCart(
-            AddToCartRequest request) {
+    public CartMaster addToCart(AddToCartRequest request) {
 
         // FIND CUSTOMER CART
         CartMaster cart = masterRepository
-
-                .findByCustomerId(
-                        request.getCustomerId())
-
+                .findByCustomerId(request.getCustomerId())
                 .orElse(null);
+
+        Product product =
+                groceryClient.getProductById(request.getProductId());
+
+        if (product == null) {
+            throw new RuntimeException(
+                    "Product Not Found : "
+                            + request.getProductId());
+        }
 
         // CREATE NEW CART IF NOT EXISTS
         if (cart == null) {
@@ -43,18 +55,46 @@ public class CartService {
                     .customerId(request.getCustomerId())
                     .customerName(request.getCustomerName())
                     .createdAt(LocalDateTime.now())
-                    .totalAmount(0.0)
+                    .totalAmount(BigDecimal.ZERO)
                     .totalItems(0)
                     .cartItems(new ArrayList<>())
                     .build();
-            // IMPORTANT
-            // SAVE FIRST
+
             cart = masterRepository.save(cart);
         }
 
         // CHECK PRODUCT ALREADY EXISTS IN CART
         Optional<CartItem> existingItem =
                 itemRepository.findByCartMasterAndProductId(cart, request.getProductId());
+
+        /*BigDecimal totalPrice =
+
+                product.getPrice()
+
+                        .multiply(
+                                BigDecimal.valueOf(
+                                        request.getQuantity()
+                                )
+                        );
+
+        BigDecimal gstAmount =
+
+                totalPrice
+
+                        .multiply(
+                                product.getGstPercentage()
+                        )
+
+                        .divide(
+                                BigDecimal.valueOf(100)
+                        );*/
+
+        BigDecimal totalPrice =  priceCalculationService
+                        .calculateItemTotal(product.getPrice(),request.getQuantity());
+
+        BigDecimal gstAmount =   priceCalculationService
+                        .calculateGST(totalPrice,product.getGstPercentage());
+
 
         // PRODUCT ALREADY EXISTS
         if (existingItem.isPresent()) {
@@ -66,35 +106,47 @@ public class CartService {
                             + request.getQuantity());
 
             // UPDATE TOTAL PRICE
-            item.setTotalPrice(
-                    item.getQuantity()
-                            * item.getUnitPrice());
+            /*item.setTotalPrice(
+                    item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));*/
+
+            totalPrice =
+                    priceCalculationService
+                            .calculateItemTotal(item.getUnitPrice(),item.getQuantity()
+                                    + request.getQuantity());
+
+            gstAmount =
+                    priceCalculationService
+                            .calculateGST(
+                                    totalPrice,
+                                    item.getGstPercentage());
+
+            item.setTotalPrice(totalPrice);
+
+            item.setGstAmount(gstAmount);
 
         } else {
 
-            // CREATE NEW CART ITEM
             CartItem item = CartItem.builder()
 
-                    .productId(request.getProductId())
-
-                    .productName(request.getProductName())
-
-                    .category(request.getCategory())
-
-                    .brand(request.getBrand())
-
+                    .productId(product.getProductId())
+                    .productName(product.getProductName())
+                    .category(product.getCategory())
+                    .brand(product.getBrand())
                     .quantity(request.getQuantity())
-
-                    .unitPrice(request.getUnitPrice())
-
+                    .unitPrice(product.getPrice())
                     .totalPrice(
-                            request.getQuantity()
-                                    * request.getUnitPrice())
-
+                            product.getPrice()
+                                    .multiply(BigDecimal.valueOf(request.getQuantity()))
+                    )
+                    .totalPrice(totalPrice)
+                    .gstPercentage(product.getGstPercentage())
+                    .gstAmount(gstAmount)
                     .build();
 
-            // IMPORTANT
-            addCartItem(cart, item);
+            item.setCartMaster(cart);
+            itemRepository.save(item);
+            cart.getCartItems().add(item);
+
         }
 
         // RECALCULATE CART
@@ -103,37 +155,61 @@ public class CartService {
     }
 
     // GET CART
-    public CartMaster getCart(
-            String customerId) {
+    public CartMaster getCart(String customerId) {
 
         return masterRepository
                 .findByCustomerId(customerId)
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Cart Not Found"));
+                .orElseGet(() ->
+
+                        CartMaster.builder()
+                                .customerId(customerId)
+                                .customerName("")
+                                .totalAmount(BigDecimal.ZERO)
+                                .totalItems(0)
+                                .cartItems(new ArrayList<>())
+                                .build()
+                );
     }
 
-    // UPDATE QUANTITY
     @Transactional
     public CartMaster updateQuantity(
             Long cartItemId,
             Integer quantity) {
 
-        CartItem item = itemRepository
-
-                .findById(cartItemId)
-
+        CartItem item = itemRepository.findById(cartItemId)
                 .orElseThrow(() ->
-
-                        new RuntimeException(
-                                "Cart Item Not Found"));
+                        new RuntimeException("Cart Item Not Found"));
 
         item.setQuantity(quantity);
-        item.setTotalPrice(
-                item.getUnitPrice() * quantity);
+
+        /*item.setTotalPrice(
+                item.getUnitPrice().multiply(
+                        BigDecimal.valueOf(quantity)));
+
+        item.setGstAmount(
+                item.getTotalPrice()
+                        .multiply(item.getGstPercentage())
+                        .divide(BigDecimal.valueOf(100))
+        );*/
+
+        BigDecimal totalPrice =
+                priceCalculationService.calculateItemTotal(item.getUnitPrice(),quantity);
+
+        BigDecimal gstAmount =
+                priceCalculationService.calculateGST(totalPrice,item.getGstPercentage());
+
+        item.setTotalPrice(totalPrice);
+
+        item.setGstAmount(gstAmount);
+        itemRepository.save(item);
+
         CartMaster cart = item.getCartMaster();
+
         recalculateCart(cart);
-        return masterRepository.save(cart);
+
+        masterRepository.save(cart);
+
+        return getCart(cart.getCustomerId());
     }
 
     // REMOVE ITEM
@@ -169,12 +245,24 @@ public class CartService {
     private void recalculateCart(
             CartMaster cart) {
 
-        double totalAmount = cart.getCartItems()
+        BigDecimal totalAmount = cart.getCartItems()
+
                 .stream()
-                .mapToDouble(CartItem::getTotalPrice)
-                .sum();
+                .map(item ->
+                        priceCalculationService
+                                .calculateFinalAmount(
+                                        item.getTotalPrice(),
+                                        item.getGstAmount()
+                                )
+                )
+
+                .reduce(
+                        BigDecimal.ZERO,
+                        BigDecimal::add
+                );
 
         cart.setTotalAmount(totalAmount);
+
         cart.setTotalItems(
                 cart.getCartItems().size());
     }
@@ -184,13 +272,16 @@ public class CartService {
     public void clearCart(String customerId) {
 
         CartMaster cart = masterRepository
-
                 .findByCustomerId(customerId)
-
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "Cart Not Found"));
+                        new RuntimeException("Cart Not Found"));
 
-        masterRepository.delete(cart);
+        cart.getCartItems().clear();
+
+        cart.setTotalAmount(BigDecimal.ZERO);
+
+        cart.setTotalItems(0);
+
+        masterRepository.save(cart);
     }
 }

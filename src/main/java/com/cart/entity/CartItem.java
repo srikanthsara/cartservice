@@ -1,6 +1,8 @@
 package com.cart.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -15,6 +17,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "cart_item")
 @Setter
@@ -22,6 +26,10 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@JsonIgnoreProperties({
+        "hibernateLazyInitializer",
+        "handler"
+})
 public class CartItem {
 
     @Id
@@ -38,9 +46,23 @@ public class CartItem {
 
     private Integer quantity;
 
-    private Double unitPrice;
+    private BigDecimal unitPrice;
 
-    private Double totalPrice;
+    private BigDecimal totalPrice;
+
+    @Column(
+            name = "gst_percentage",
+            precision = 5,
+            scale = 2
+    )
+    private BigDecimal gstPercentage = BigDecimal.ZERO;
+
+    @Column(
+            name = "gst_amount",
+            precision = 12,
+            scale = 2
+    )
+    private BigDecimal gstAmount = BigDecimal.ZERO;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cart_id")
