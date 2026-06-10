@@ -7,8 +7,5 @@ import java.util.Optional;
 public interface CartMasterRepository
         extends JpaRepository<CartMaster, Long> {
 
-    Optional<CartMaster> findByCustomerId(
-            String customerId);
-
-
+    Optional<CartMaster> findByCustomerId(String customerId);
 }

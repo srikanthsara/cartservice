@@ -67,33 +67,12 @@ public class CartService {
         Optional<CartItem> existingItem =
                 itemRepository.findByCartMasterAndProductId(cart, request.getProductId());
 
-        /*BigDecimal totalPrice =
-
-                product.getPrice()
-
-                        .multiply(
-                                BigDecimal.valueOf(
-                                        request.getQuantity()
-                                )
-                        );
-
-        BigDecimal gstAmount =
-
-                totalPrice
-
-                        .multiply(
-                                product.getGstPercentage()
-                        )
-
-                        .divide(
-                                BigDecimal.valueOf(100)
-                        );*/
 
         BigDecimal totalPrice =  priceCalculationService
-                        .calculateItemTotal(product.getPrice(),request.getQuantity());
+                        .calculateItemTotal(product.getPrice(), request.getQuantity());
 
         BigDecimal gstAmount =   priceCalculationService
-                        .calculateGST(totalPrice,product.getGstPercentage());
+                        .calculateGST(totalPrice, product.getGstPercentage());
 
 
         // PRODUCT ALREADY EXISTS
@@ -106,12 +85,10 @@ public class CartService {
                             + request.getQuantity());
 
             // UPDATE TOTAL PRICE
-            /*item.setTotalPrice(
-                    item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity())));*/
 
             totalPrice =
                     priceCalculationService
-                            .calculateItemTotal(item.getUnitPrice(),item.getQuantity()
+                            .calculateItemTotal(item.getUnitPrice(), item.getQuantity()
                                     + request.getQuantity());
 
             gstAmount =
@@ -182,21 +159,12 @@ public class CartService {
 
         item.setQuantity(quantity);
 
-        /*item.setTotalPrice(
-                item.getUnitPrice().multiply(
-                        BigDecimal.valueOf(quantity)));
-
-        item.setGstAmount(
-                item.getTotalPrice()
-                        .multiply(item.getGstPercentage())
-                        .divide(BigDecimal.valueOf(100))
-        );*/
 
         BigDecimal totalPrice =
-                priceCalculationService.calculateItemTotal(item.getUnitPrice(),quantity);
+                priceCalculationService.calculateItemTotal(item.getUnitPrice(), quantity);
 
         BigDecimal gstAmount =
-                priceCalculationService.calculateGST(totalPrice,item.getGstPercentage());
+                priceCalculationService.calculateGST(totalPrice, item.getGstPercentage());
 
         item.setTotalPrice(totalPrice);
 
